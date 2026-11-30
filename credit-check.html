@@ -82,7 +82,7 @@
   function fail(id,error){status(id,error&&error.message?error.message:'連線失敗，請稍後再試。','err');}
 
   // 原生 HTTPS POST 直送 Google Apps Script；GitHub 只存放空白表單程式。
-  function sendToBackend(action,values){
+  function sendToBackend(action,values,timeoutMs=30000){
     if(pendingRequest)return Promise.reject(new Error('上一筆資料仍在處理，請稍候。'));
     const words=new Uint32Array(4);window.crypto.getRandomValues(words);
     const id=Array.from(words,n=>n.toString(16).padStart(8,'0')).join('');
@@ -90,7 +90,7 @@
       const frame=document.createElement('iframe');frame.name='epa_response_'+id;frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');frame.style.cssText='position:absolute;width:0;height:0;border:0;opacity:0;pointer-events:none';
       const post=document.createElement('form');post.method='POST';post.action=ENDPOINT;post.target=frame.name;post.acceptCharset='UTF-8';post.style.display='none';post.referrerPolicy='no-referrer';
       for(const [name,value] of Object.entries({action,requestId:id,...values})){const field=document.createElement('input');field.type='hidden';field.name=name;field.value=String(value==null?'':value);post.appendChild(field);}
-      const timer=window.setTimeout(()=>{if(pendingRequest&&pendingRequest.id===id){pendingRequest=null;frame.remove();reject(new Error('連線逾時。若已按送出，請先向承辦人確認是否已登記。'));}},30000);
+      const timer=window.setTimeout(()=>{if(pendingRequest&&pendingRequest.id===id){pendingRequest=null;frame.remove();const err=new Error(action==='submitBatch'?'網頁尚未收到完成確認，但資料可能已登記。請勿重複送出同一批，請先向承辦人確認。':'連線逾時，請稍後再試。');err.uncertain=action==='submitBatch';reject(err);}},timeoutMs);
       pendingRequest={id,frame,timer,resolve,reject};document.body.append(frame,post);post.submit();post.remove();
     });
   }
@@ -146,13 +146,20 @@
     const ids=records.map(r=>r.nationalId.toUpperCase().replace(/[\s-]/g,''));
     if(new Set(ids).size!==ids.length){status('formStatus','名單中有重複的教師身分證字號，請確認。','err');return;}
     submitting=true;$('submit').disabled=true;$('addTeacher').disabled=true;status('formStatus','正在送出 '+records.length+' 位教師…','wait');
+    let needsVerification=false;
+    const slowNotice=window.setTimeout(()=>status('formStatus','仍在等候系統確認，請勿重複按送出或關閉此頁。','wait'),20000);
     try{
-      const result=await sendToBackend('submitBatch',{accessCode:sharedAccessCode,unit:$('unit').value.trim(),managerName:$('managerName').value.trim(),course:selectedCourse,recordsJson:JSON.stringify(records)});
+      const result=await sendToBackend('submitBatch',{accessCode:sharedAccessCode,unit:$('unit').value.trim(),managerName:$('managerName').value.trim(),course:selectedCourse,recordsJson:JSON.stringify(records)},90000);
       $('doneText').textContent=result.message;show('creditForm',false);show('done',true);window.scrollTo({top:0,behavior:'smooth'});
       $('teacherList').replaceChildren();
-    }catch(err){fail('formStatus',err);}finally{
+    }catch(err){
+      needsVerification=!!err.uncertain;
+      if(needsVerification)status('formStatus',err.message,'wait');
+      else fail('formStatus',err);
+    }finally{
+      window.clearTimeout(slowNotice);
       records.forEach(r=>{r.nationalId='';r.teacherName='';r.pgyName='';});
-      submitting=false;$('submit').disabled=false;renumberTeachers();
+      submitting=false;$('submit').disabled=needsVerification;renumberTeachers();
     }
   });
   $('again').addEventListener('click',()=>pickCourse(selectedCourse));
