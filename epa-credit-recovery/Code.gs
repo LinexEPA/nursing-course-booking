@@ -19,7 +19,7 @@
 
 const EPAS = Object.freeze({
   TIMEZONE: 'Asia/Taipei',
-  DEADLINE: '20261205235959',
+  DEADLINE: '20261207235959',
   MAIN_SHEET: '補查資料',
   AUDIT_SHEET: '異動紀錄',
   MAX_BATCH: 30,
@@ -98,7 +98,7 @@ function initialize() {
 }
 
 function getFormStatus() {
-  return {open: !isClosed_(), deadline: '115/12/05', title: '115年度護理部 EPAs 系列課程'};
+  return {open: !isClosed_(), deadline: '115/12/07', title: '115年度護理部 EPAs 系列課程'};
 }
 
 /** 初次進入表單時核對共用碼；不將共用碼寫入試算表。 */
