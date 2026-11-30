@@ -21,7 +21,7 @@
 <body>
 <main class="wrap">
   <a href="index.html" class="back">← 返回 Learning Hub</a>
-  <div class="top"><span class="brand">NURSING LEARNING HUB</span><span class="deadline">12/05 截止</span></div>
+  <div class="top"><span class="brand">NURSING LEARNING HUB</span><span class="deadline">12/07 截止</span></div>
   <div class="intro"><div class="eyebrow">115年度護理部 EPAs 系列課程</div><h1>學分未入調查</h1><p class="sub">請由各單位護理長統一登記。</p></div>
   <section id="closed" class="card hidden"><h2>本次調查已截止</h2><p class="sub">逾期申請請循護理部裁示辦理。</p></section>
   <section id="accessGate" class="card">
@@ -101,7 +101,7 @@
     const request=pendingRequest;pendingRequest=null;window.clearTimeout(request.timer);request.frame.remove();
     if(data.ok)request.resolve(data);else request.reject(new Error(String(data.message||'處理失敗，請稍後再試。')));
   });
-  if(new Date()>new Date('2026-12-05T23:59:59+08:00')){show('closed',true);show('accessGate',false);}
+  if(new Date()>new Date('2026-12-07T23:59:59+08:00')){show('closed',true);show('accessGate',false);}
   async function unlockForm(){
     const code=$('accessCode').value.trim().toUpperCase();
     if(!code){status('gateStatus','請輸入共用碼。','err');return;}
